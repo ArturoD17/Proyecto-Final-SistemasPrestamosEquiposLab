@@ -1,0 +1,358 @@
+html, body{
+  margin:0;
+  padding:0;
+  min-height:100vh;
+}
+
+body{
+  background:linear-gradient(135deg,#003366,#0066cc,#009933);
+}
+
+/* NAVBAR */
+.navbar{
+background:#003366;
+color:white;
+padding:15px;
+display:flex;
+justify-content:space-between;
+align-items:center;
+}
+
+.navbar a{
+color:white;
+text-decoration:none;
+margin-left:20px;
+font-weight:bold;
+}
+
+.logout{
+color:#ff4d4d;
+}
+
+/* CONTENEDOR */
+.container{
+width:90%;
+margin:auto;
+margin-top:30px;
+}
+
+/* =========================
+   DASHBOARD CARDS (FIX HORIZONTAL)
+   ========================= */
+.dashboard-cards{
+display:flex;
+justify-content:space-between;
+gap:20px;
+flex-wrap:wrap;
+margin-top:20px;
+margin-bottom:30px;
+}
+
+.card{
+padding:20px;
+border-radius:10px;
+width:220px;
+text-align:center;
+color:white;
+font-size:18px;
+box-shadow:0 4px 10px rgba(0,0,0,0.2);
+
+/*  IMPORTANTE PARA FLEX */
+flex:1;
+min-width:200px;
+}
+
+.card p{
+font-size:35px;
+font-weight:bold;
+}
+
+/* COLORES */
+.card-blue{background:#0066cc;}
+.card-red{background:#cc0000;}
+.card-green{background:#009933;}
+
+/* TABLAS */
+.tabla{
+width:100%;
+border-collapse:collapse;
+margin-top:20px;
+background:white;
+border-radius:10px;
+overflow:hidden;
+box-shadow:0 8px 20px rgba(0,0,0,0.15);
+color:#000;
+}
+
+.tabla th{
+background:#003366;
+color:white;
+padding:12px;
+text-align:center;
+font-size:14px;
+}
+
+.tabla td{
+padding:12px;
+text-align:center;
+border-bottom:1px solid #eee;
+color:#000;
+}
+
+.tabla tr:nth-child(even){
+background:#f9f9f9;
+}
+
+.tabla tr:hover{
+background:#e6f0ff;
+transition:0.3s;
+}
+
+/* LISTAS */
+.lista{
+background:white;
+padding:20px;
+border-radius:10px;
+width:60%;
+margin:auto;
+box-shadow:0 4px 10px rgba(0,0,0,0.1);
+list-style:none;
+color:#000;
+}
+
+.lista li{
+padding:10px;
+border-bottom:1px solid #eee;
+}
+
+/* PANELES */
+.panel{
+background:white;
+padding:25px;
+border-radius:12px;
+margin-top:10px;
+box-shadow:0 8px 20px rgba(0,0,0,0.15);
+color:#000;
+}
+
+/* FORMULARIO */
+.form-card{
+background:white;
+padding:25px;
+border-radius:10px;
+width:350px;
+margin:auto;
+margin-top:20px;
+box-shadow:0 4px 10px rgba(0,0,0,0.1);
+color:#000;
+}
+
+form{
+display:flex;
+flex-direction:column;
+gap:10px;
+}
+
+input, select{
+padding:10px;
+border-radius:5px;
+border:1px solid #ccc;
+}
+
+/* CALENDARIO */
+input#fechaInicio,
+input#fechaFin{
+  cursor:pointer;
+  background:white;
+  border:2px solid #0066cc;
+  border-radius:6px;
+  padding:10px;
+  transition:0.3s;
+}
+
+input#fechaInicio:focus,
+input#fechaFin:focus{
+  outline:none;
+  border-color:#009933;
+  box-shadow:0 0 8px rgba(0,150,100,0.3);
+}
+
+/* BOTONES */
+.btn-primary{
+background:#0066cc;
+color:white;
+border:none;
+padding:10px;
+border-radius:6px;
+cursor:pointer;
+font-weight:bold;
+}
+
+.btn-primary:hover{background:#004999;}
+
+.btn-danger{
+background:#d62828;
+color:white;
+border:none;
+padding:10px;
+border-radius:6px;
+cursor:pointer;
+font-weight:bold;
+}
+
+.btn-danger:hover{background:#a4161a;}
+
+.btn-success{
+background:#2a9d8f;
+color:white;
+border:none;
+padding:10px;
+border-radius:6px;
+cursor:pointer;
+font-weight:bold;
+width:100%;
+margin-top:10px;
+}
+
+.btn-success:hover{background:#21867a;}
+
+.btn-volver{
+display:inline-block;
+margin-top:10px;
+text-decoration:none;
+color:#1976d2;
+font-weight:bold;
+}
+
+/* LOGIN */
+.login-page{
+display:flex;
+justify-content:center;
+align-items:center;
+height:100vh;
+background:linear-gradient(135deg,#003366,#0066cc,#009933);
+font-family:Arial, Helvetica, sans-serif;
+}
+
+.login-container{
+background:white;
+padding:40px;
+border-radius:12px;
+width:350px;
+box-shadow:0 8px 25px rgba(0,0,0,0.2);
+display:flex;
+flex-direction:column;
+gap:15px;
+text-align:center;
+color:#000;
+}
+
+.titulo{
+color:#003366;
+margin-bottom:5px;
+}
+
+.subtitulo{
+color:#555;
+margin-bottom:10px;
+}
+
+/* DASHBOARD  */
+.dashboard-page{
+background:linear-gradient(135deg,#003366,#0066cc,#009933);
+min-height:100vh;
+}
+
+.dashboard-wrapper{
+width:95%;
+max-width:1200px;
+margin:auto;
+margin-top:40px;
+margin-bottom:40px;
+background:white;
+padding:40px;
+border-radius:14px;
+box-shadow:0 10px 30px rgba(0,0,0,0.2);
+}
+
+.titulo-dashboard{
+text-align:center;
+color:#003366;
+margin-bottom:35px;
+}
+
+/* PANEL SECTION */
+.panel-section{
+width:80%;
+margin:40px auto;
+background:white;
+padding:20px;
+border-radius:12px;
+box-shadow:0 5px 15px rgba(0,0,0,0.15);
+color:#000;
+}
+
+.panel-section h2{
+color:#000;
+margin-bottom:15px;
+}
+
+/* PRESTAMOS */
+.prestamo-page{
+min-height:100vh;
+padding:40px 0;
+}
+
+
+
+.prestamo-page .titulo{
+text-align:center;
+color:#003366;   
+margin-bottom:30px;
+}
+
+/* ===================================================
+    PANEL ADMIN 
+   =================================================== */
+
+/* Fondo tipo sistema administrativo */
+.prestamo-page,
+.incidencias-container {
+  background: #f4f8fc;
+}
+
+/* Tarjetas estilo */
+.form-card,
+.panel,
+.panel-section {
+  background: #ffffff;
+  border: 1px solid #d7e6f5;
+  border-radius: 14px;
+  box-shadow: 0 6px 18px rgba(0, 51, 102, 0.12);
+}
+
+/* Títulos dentro del panel */
+.form-card h1,
+.panel-section h2 {
+  color: #003366;
+  font-weight: 700;
+}
+
+/* Hover elegante en paneles */
+.panel:hover {
+  transform: translateY(-3px);
+  transition: 0.25s ease;
+  box-shadow: 0 10px 25px rgba(0, 51, 102, 0.18);
+}
+
+/* Inputs más limpios estilo  */
+input, select, textarea {
+  border: 1px solid #cfdcec;
+  border-radius: 6px;
+}
+
+input:focus, select:focus, textarea:focus {
+  border-color: #0066cc;
+  box-shadow: 0 0 6px rgba(0, 102, 204, 0.25);
+  outline: none;
+}

@@ -1,0 +1,165 @@
+<!DOCTYPE html>
+<html lang="es">
+
+<head>
+<meta charset="UTF-8">
+<title>Registro de Usuario</title>
+
+<link rel="stylesheet" href="../src/css/estilos.css">
+
+<!--  FIREBASE -->
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
+
+</head>
+
+<body class="login-page">
+
+<div class="login-container">
+
+<h1 class="titulo">Registro</h1>
+<p class="subtitulo">Crear una cuenta</p>
+
+<input type="text" id="nombre" placeholder="Nombre completo">
+<input type="text" id="matricula" placeholder="Matrícula (0000-0000)">
+<input type="email" id="correo" placeholder="Correo institucional">
+<input type="text" id="regUsuario" placeholder="Usuario">
+<input type="password" id="regClave" placeholder="Contraseña">
+
+<button class="btn-primary" onclick="registrar()">Registrarse</button>
+
+<p id="mensajeRegistro"></p>
+
+<div class="registro">
+<a href="index.html">
+<button class="btn-success">Volver al Login</button>
+</a>
+</div>
+
+</div>
+
+<!-- ========================= -->
+<!--  FIREBASE INIT -->
+<!-- ========================= -->
+<script>
+const firebaseConfig = {
+  apiKey: "AIzaSyB7ztWBZuK4vSAYdJ-2GGdt2hHdKioOy90",
+  authDomain: "prestamos-equipos-d9fe7.firebaseapp.com",
+  projectId: "prestamos-equipos-d9fe7",
+  storageBucket: "prestamos-equipos-d9fe7.appspot.com",
+  messagingSenderId: "236861761486",
+  appId: "1:236861761486:web:fcc30e67c8c1057dc96d9f"
+};
+
+if (!firebase.apps.length) {
+    firebase.initializeApp(firebaseConfig);
+}
+
+const db = firebase.firestore();
+</script>
+
+<!-- ========================= -->
+<!-- REGISTRO SCRIPT -->
+<!-- ========================= -->
+<script>
+function registrar() {
+
+    let nombre = document.getElementById("nombre").value.trim();
+    let matricula = document.getElementById("matricula").value.trim();
+    let correo = document.getElementById("correo").value.trim();
+    let usuario = document.getElementById("regUsuario").value.trim();
+    let clave = document.getElementById("regClave").value;
+    let msg = document.getElementById("mensajeRegistro");
+
+    if (!nombre || !matricula || !correo || !usuario || !clave) {
+        msg.innerText = "Completa todos los campos";
+        msg.style.color = "red";
+        return;
+    }
+
+    //  VALIDACIÓN DE MATRÍCULA 
+    let formatoMatricula = /^\d{4}-\d{4}$/;
+
+    if (!formatoMatricula.test(matricula)) {
+        msg.innerText = "La matrícula debe tener formato 0000-0000";
+        msg.style.color = "red";
+        return;
+    }
+
+    msg.innerText = "Registrando...";
+    msg.style.color = "black";
+
+    db.collection("usuarios")
+    .where("matricula", "==", matricula)
+    .get()
+    .then(snap1 => {
+
+        if (!snap1.empty) throw new Error("EXISTE_MATRICULA");
+
+        return db.collection("usuarios")
+            .where("correo", "==", correo)
+            .get();
+    })
+    .then(snap2 => {
+
+        if (!snap2.empty) throw new Error("EXISTE_CORREO");
+
+        return db.collection("usuarios")
+            .where("usuario", "==", usuario)
+            .get();
+    })
+    .then(snap3 => {
+
+        if (!snap3.empty) throw new Error("EXISTE_USUARIO");
+
+        return db.collection("usuarios").add({
+            nombre,
+            matricula,
+            correo,
+            usuario,
+            contraseña: clave,
+            fecha: new Date().toISOString()
+        });
+    })
+
+    .then(docRef => {
+        return db.collection("usuarios").doc(docRef.id).update({
+            id: docRef.id
+        });
+    })
+
+    .then(() => {
+
+        msg.innerText = "Usuario registrado ✔";
+        msg.style.color = "green";
+
+        document.getElementById("nombre").value = "";
+        document.getElementById("matricula").value = "";
+        document.getElementById("correo").value = "";
+        document.getElementById("regUsuario").value = "";
+        document.getElementById("regClave").value = "";
+    })
+
+    .catch(err => {
+
+        if (err.message === "EXISTE_MATRICULA") {
+            msg.innerText = "❌ Matrícula ya registrada";
+        } 
+        else if (err.message === "EXISTE_CORREO") {
+            msg.innerText = "❌ Correo ya registrado";
+        }
+        else if (err.message === "EXISTE_USUARIO") {
+            msg.innerText = "❌ Usuario ya registrado";
+        }
+        else {
+            msg.innerText = "Error al registrar usuario";
+            console.error(err);
+        }
+
+        msg.style.color = "red";
+    });
+}
+</script>
+
+</body>
+</html>

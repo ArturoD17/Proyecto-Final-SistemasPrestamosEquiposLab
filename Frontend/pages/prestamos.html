@@ -1,0 +1,402 @@
+<!DOCTYPE html> 
+<html lang="es">
+
+<head>
+<meta charset="UTF-8">
+<title>Reserva de Equipos</title>
+
+<link rel="stylesheet" href="../src/css/estilos.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/flatpickr/dist/flatpickr.min.css">
+</head>
+
+<body>
+
+<header class="navbar">
+
+<h2>Sistema de Préstamo de Equipos</h2>
+
+<nav>
+<a href="dashboard.html">Dashboard</a>
+<a href="prestamos.html">Préstamos</a>
+<a href="incidencias.html">Incidencias</a>
+<a href="index.html" class="logout">Cerrar sesión</a>
+</nav>
+
+</header>
+
+<main class="prestamo-page">
+
+<section class="form-section">
+
+<div class="form-card">
+
+<h1 class="titulo">Reserva de Equipos</h1>
+
+<form>
+
+<label>Estudiante</label>
+<input type="text" id="estudiante" placeholder="Nombre del estudiante">
+
+<label>Matrícula</label>
+<input type="text" id="matricula" placeholder="Ej: 2023-0001">
+
+<label>Correo</label>
+<input type="email" id="correo" placeholder="Correo del estudiante" disabled>
+
+<label>Equipo</label>
+<select id="equipo"></select>
+
+<label>Fecha inicio</label>
+<input type="text" id="fechaInicio" placeholder="Seleccione fecha">
+
+<label>Fecha devolución</label>
+<input type="text" id="fechaFin" placeholder="Seleccione fecha">
+
+<button type="button" class="btn-primary" onclick="reservarEquipo()">
+Reservar
+</button>
+
+</form>
+
+<p id="mensaje"></p>
+
+</div>
+
+</section>
+
+<section class="panel-section">
+
+<h2>Código QR del equipo</h2>
+<div id="qrContainer" class="panel"></div>
+
+</section>
+
+<section class="panel-section">
+
+<h2>Historial de préstamos</h2>
+
+<table class="tabla">
+<thead>
+<tr>
+<th>Equipo</th>
+<th>Estudiante</th>
+<th>Matrícula</th>
+<th>Inicio</th>
+<th>Fin</th>
+<th>Estado</th>
+<th>Fecha</th>
+<th>Acción</th>
+</tr>
+</thead>
+
+<tbody id="historial"></tbody>
+</table>
+
+</section>
+
+<section class="panel-section">
+
+<h2>Inventario de equipos</h2>
+
+<div class="panel">
+
+<input type="text" id="invNombre" placeholder="Nombre del equipo">
+<input type="text" id="invCodigo" placeholder="Código del equipo">
+
+<button type="button" class="btn-success" onclick="agregarEquipo()">
+Agregar equipo
+</button>
+
+</div>
+
+<br>
+
+<div id="inventario" style="display:flex; flex-wrap:wrap; gap:15px;"></div>
+
+</section>
+
+</main>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/flatpickr"></script>
+
+<script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-app.js"></script>
+<script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-firestore.js"></script>
+
+<script>
+
+const firebaseConfig = {
+  apiKey: "AIzaSy...",
+  authDomain: "prestamos-equipos-d9fe7.firebaseapp.com",
+  projectId: "prestamos-equipos-d9fe7",
+};
+
+if (!firebase.apps.length) {
+    firebase.initializeApp(firebaseConfig);
+}
+
+const db = firebase.firestore();
+
+let usuario = JSON.parse(localStorage.getItem("usuario"));
+
+let prestamos = [];
+
+let inventario = [
+    { id: "CAM-001", nombre: "Cámara" },
+    { id: "MIC-002", nombre: "Microscopio" },
+    { id: "LAP-003", nombre: "Laptop" },
+
+    { 
+        id: "KIT-010", 
+        nombre: "Kit Fotografía",
+        tipo: "kit",
+        equipos: ["CAM-001","LAP-003"]
+    }
+];
+
+function cargarUsuario() {
+    if (!usuario) return;
+
+    document.getElementById("estudiante").value = usuario.nombre;
+    document.getElementById("matricula").value = usuario.matricula;
+    document.getElementById("correo").value = usuario.correo;
+
+    document.getElementById("estudiante").disabled = true;
+    document.getElementById("matricula").disabled = true;
+    document.getElementById("correo").disabled = true;
+}
+
+function activarCalendario() {
+    const fin = flatpickr("#fechaFin", {
+        minDate: "today",
+        dateFormat: "Y-m-d"
+    });
+
+    flatpickr("#fechaInicio", {
+        minDate: "today",
+        dateFormat: "Y-m-d",
+        onChange: (_, dateStr) => fin.set("minDate", dateStr)
+    });
+}
+
+function initInventario() {
+    let select = document.getElementById("equipo");
+    let cont = document.getElementById("inventario");
+
+    select.innerHTML = "";
+    cont.innerHTML = "";
+
+    inventario.forEach(eq => {
+
+        select.innerHTML += `
+            <option value="${eq.id}">
+                ${eq.nombre} (${eq.id})
+            </option>
+        `;
+
+        let card = document.createElement("div");
+        card.className = "panel";
+
+        let qr = document.createElement("div");
+
+        card.innerHTML = `
+            <h4>${eq.nombre}</h4>
+            <p>${eq.id}</p>
+            <button onclick="eliminarEquipo('${eq.id}')">Eliminar</button>
+        `;
+
+        card.appendChild(qr);
+        cont.appendChild(card);
+
+        new QRCode(qr, {
+            text: eq.id,
+            width: 100,
+            height: 100
+        });
+    });
+}
+
+function agregarEquipo() {
+    let nombre = document.getElementById("invNombre").value.trim();
+    let codigo = document.getElementById("invCodigo").value.trim();
+
+    if (!nombre) return alert("Nombre requerido");
+
+    if (!codigo) {
+        codigo = "EQ-" + Math.floor(Math.random() * 99999);
+    }
+
+    inventario.push({ id: codigo, nombre });
+
+    document.getElementById("invNombre").value = "";
+    document.getElementById("invCodigo").value = "";
+
+    initInventario();
+}
+
+function eliminarEquipo(id) {
+    inventario = inventario.filter(e => e.id !== id);
+    initInventario();
+}
+
+/*  DISPONIBILIDAD */
+function equipoDisponible(equipoId, inicio, fin) {
+    return !prestamos.some(p => {
+        if (p.estado !== "Activo") return false;
+
+        let coincide = p.equipoId === equipoId ||
+                       (p.equipos && p.equipos.includes(equipoId));
+
+        if (!coincide) return false;
+
+        return !(fin < p.inicio || inicio > p.fin);
+    });
+}
+
+/* VERIFICAR BLOQUEO */
+function usuarioBloqueado() {
+    return prestamos.some(p => 
+        p.matricula === usuario.matricula &&
+        p.estado === "Retrasado"
+    );
+}
+
+function reservarEquipo() {
+
+    let equipoId = document.getElementById("equipo").value;
+    let inicio = document.getElementById("fechaInicio").value;
+    let fin = document.getElementById("fechaFin").value;
+    let msg = document.getElementById("mensaje");
+
+    if (!equipoId || !inicio || !fin) {
+        msg.innerText = "Complete todos los campos";
+        msg.style.color = "red";
+        return;
+    }
+
+    /*  BLOQUEO */
+    if (usuarioBloqueado()) {
+        msg.innerText = "No puedes reservar, tienes equipos retrasados";
+        msg.style.color = "red";
+        return;
+    }
+
+    if (!equipoDisponible(equipoId, inicio, fin)) {
+        msg.innerText = "Equipo no disponible en esas fechas";
+        msg.style.color = "red";
+        return;
+    }
+
+    let equipoSeleccionado = inventario.find(e => e.id === equipoId);
+
+    let data = {
+        equipo: equipoSeleccionado.nombre,
+        equipoId: equipoSeleccionado.id,
+        estudiante: usuario.nombre,
+        matricula: usuario.matricula,
+        correo: usuario.correo,
+        inicio,
+        fin,
+        estado: "Activo",
+        fecha: new Date().toISOString()
+    };
+
+    if (equipoSeleccionado.tipo === "kit") {
+        data.equipos = equipoSeleccionado.equipos;
+    }
+
+    db.collection("prestamos").add(data)
+    .then(docRef => {
+        return db.collection("prestamos").doc(docRef.id).update({
+            id: docRef.id
+        });
+    })
+    .then(() => {
+
+        let cont = document.getElementById("qrContainer");
+        cont.innerHTML = "";
+
+        new QRCode(cont, {
+            text: equipoId,
+            width: 150,
+            height: 150
+        });
+
+        msg.innerText = "Reserva exitosa ✔";
+        msg.style.color = "green";
+    })
+    .catch(err => {
+        console.error(err);
+        msg.innerText = "Error al reservar";
+        msg.style.color = "red";
+    });
+}
+
+/* 🔥 NUEVO: DETECTAR RETRASOS */
+function actualizarEstados() {
+    let hoy = new Date().toISOString().split("T")[0];
+
+    prestamos.forEach(p => {
+        if (p.estado === "Activo" && p.fin < hoy) {
+            p.estado = "Retrasado";
+        }
+    });
+}
+
+function cargarPrestamos() {
+
+    db.collection("prestamos").onSnapshot(snapshot => {
+
+        prestamos = [];
+
+        snapshot.forEach(doc => {
+            prestamos.push(doc.data());
+        });
+
+        actualizarEstados(); // 🔥 agregado
+        renderHistorial();
+    });
+}
+
+function renderHistorial() {
+
+    let t = document.getElementById("historial");
+    t.innerHTML = "";
+
+    prestamos.forEach((p, i) => {
+
+        let btn = p.estado === "Activo"
+            ? `<button onclick="devolverEquipo(${i})">Devolver</button>`
+            : "";
+
+        t.innerHTML += `
+        <tr>
+            <td>${p.equipo}</td>
+            <td>${p.estudiante}</td>
+            <td>${p.matricula}</td>
+            <td>${p.inicio}</td>
+            <td>${p.fin}</td>
+            <td>${p.estado}</td>
+            <td>${p.fecha}</td>
+            <td>${btn}</td>
+        </tr>`;
+    });
+}
+
+function devolverEquipo(index) {
+    prestamos[index].estado = "Devuelto";
+    renderHistorial();
+}
+
+window.onload = function () {
+
+    cargarPrestamos();
+    initInventario();
+    activarCalendario();
+    cargarUsuario();
+};
+
+</script>
+
+</body>
+</html>

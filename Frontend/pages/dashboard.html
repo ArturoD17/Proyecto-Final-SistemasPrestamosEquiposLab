@@ -1,0 +1,228 @@
+<!DOCTYPE html>
+<html lang="es">
+
+<head>
+<meta charset="UTF-8">
+<title>Dashboard Administrador</title>
+<link rel="stylesheet" href="../src/css/estilos.css">
+</head>
+
+<body class="dashboard-page">
+
+<header class="navbar">
+<h2>Sistema de Préstamo de Equipos</h2>
+
+<nav>
+<a href="dashboard.html">Dashboard</a>
+<a href="prestamos.html">Préstamos</a>
+<a href="incidencias.html">Incidencias</a>
+<a href="index.html" class="logout">Cerrar sesión</a>
+</nav>
+</header>
+
+<div class="dashboard-wrapper">
+
+<main class="dashboard-container">
+
+<h1 class="titulo-dashboard">Panel de Administración</h1>
+
+<section class="dashboard-cards">
+
+<div class="card card-blue">
+<h3>Total Equipos</h3>
+<p id="totalEquipos">0</p>
+</div>
+
+<div class="card card-red">
+<h3>Prestados</h3>
+<p id="equiposPrestados">0</p>
+</div>
+
+<div class="card card-green">
+<h3>Disponibles</h3>
+<p id="equiposDisponibles">0</p>
+</div>
+
+</section>
+
+<section class="panel-section">
+
+<h2>Historial de préstamos</h2>
+
+<table class="tabla">
+<thead>
+<tr>
+<th>Equipo</th>
+<th>Estudiante</th>
+<th>Matrícula</th>
+<th>Inicio</th>
+<th>Fin</th>
+<th>Estado</th>
+</tr>
+</thead>
+
+<tbody id="historial"></tbody>
+</table>
+
+</section>
+
+
+<section class="panel-section">
+<h2>Equipos más solicitados</h2>
+<ul id="topEquipos" class="lista"></ul>
+</section>
+
+<section class="panel-section">
+
+<h2>Equipos que requieren mantenimiento</h2>
+<ul id="mantenimiento" class="lista"></ul>
+</section>
+
+</main>
+</div>
+
+<!-- FIREBASE -->
+<script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-app.js"></script>
+<script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-firestore.js"></script>
+
+<script>
+
+const firebaseConfig = {
+  apiKey: "AIzaSyB7ztWBZuK4vSAYjD-2GGdt2hHdKioOy90",
+  authDomain: "prestamos-equipos-d9fe7.firebaseapp.com",
+  projectId: "prestamos-equipos-d9fe7",
+  storageBucket: "prestamos-equipos-d9fe7.appspot.com",
+  messagingSenderId: "236861761486",
+  appId: "1:236861761486:web:fcc30e67c8c1057dc96d9f"
+};
+
+firebase.initializeApp(firebaseConfig);
+const db = firebase.firestore();
+
+// =========================
+let equipos = [];
+let prestamos = [];
+let incidencias = [];
+
+// =========================
+function initDashboard() {
+
+  db.collection("equipos").onSnapshot(snapshot => {
+
+    equipos = [];
+    snapshot.forEach(doc => equipos.push(doc.data()));
+
+    actualizarCards();
+  });
+
+  db.collection("prestamos").onSnapshot(snapshot => {
+
+    prestamos = [];
+    snapshot.forEach(doc => prestamos.push(doc.data()));
+
+    actualizarCards();
+    renderHistorial();
+    renderTopEquipos(); 
+  });
+
+  db.collection("incidencias").onSnapshot(snapshot => {
+
+    incidencias = [];
+    snapshot.forEach(doc => incidencias.push(doc.data()));
+
+    renderMantenimiento(); 
+  });
+}
+
+// =========================
+function actualizarCards() {
+
+  let total = equipos.length;
+  let prestados = prestamos.filter(p => p.estado === "Activo").length;
+  let disponibles = total - prestados;
+
+  document.getElementById("totalEquipos").innerText = total;
+  document.getElementById("equiposPrestados").innerText = prestados;
+  document.getElementById("equiposDisponibles").innerText = disponibles;
+}
+
+// =========================
+function renderHistorial() {
+
+  let tbody = document.getElementById("historial");
+  tbody.innerHTML = "";
+
+  prestamos.forEach(p => {
+
+    tbody.innerHTML += `
+      <tr>
+        <td>${p.equipo}</td>
+        <td>${p.estudiante}</td>
+        <td>${p.matricula}</td>
+        <td>${p.inicio}</td>
+        <td>${p.fin}</td>
+        <td>${p.estado}</td>
+      </tr>
+    `;
+  });
+}
+
+// =========================
+//  TOP EQUIPOS
+// =========================
+function renderTopEquipos() {
+
+  let cont = document.getElementById("topEquipos");
+  cont.innerHTML = "";
+
+  let contador = {};
+
+  prestamos.forEach(p => {
+    contador[p.equipo] = (contador[p.equipo] || 0) + 1;
+  });
+
+  let ordenados = Object.entries(contador)
+    .sort((a,b) => b[1] - a[1]);
+
+  ordenados.slice(0,5).forEach(e => {
+    cont.innerHTML += `<li>${e[0]} (${e[1]} préstamos)</li>`;
+  });
+}
+
+// =========================
+//  MANTENIMIENTO
+// =========================
+function renderMantenimiento() {
+
+  let cont = document.getElementById("mantenimiento");
+  cont.innerHTML = "";
+
+  let uso = {};
+
+  prestamos.forEach(p => {
+    uso[p.equipo] = (uso[p.equipo] || 0) + 1;
+  });
+
+  equipos.forEach(eq => {
+
+    let nombre = eq.nombre || eq.id;
+
+    let veces = uso[nombre] || 0;
+
+    let tieneIncidencia = incidencias.some(i =>
+      i.equipo === nombre && i.gravedad === "grave"
+    );
+
+    if (veces >= 5 || tieneIncidencia) {
+      cont.innerHTML += `<li>${nombre} (revisar)</li>`;
+    }
+  });
+}
+
+// =========================
+window.onload = initDashboard;
+
+</script>
+
+</body>
+</html>

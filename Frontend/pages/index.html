@@ -1,0 +1,132 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<title>Login - Préstamo de Equipos</title>
+
+<link rel="stylesheet" href="../src/css/estilos.css">
+
+<!--  FIREBASE -->
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
+
+</head>
+
+<body class="login-page">
+
+<div class="login-container">
+
+<h1 class="titulo">Préstamo de Equipos</h1>
+<h3 class="subtitulo">Iniciar Sesión</h3>
+
+<input type="text" id="loginUsuario" placeholder="Matrícula / Correo / Usuario">
+
+<input type="password" id="loginClave" placeholder="Contraseña">
+
+<button class="btn-primary" onclick="login()">Ingresar</button>
+
+<p id="mensajeLogin"></p>
+
+<div class="registro">
+<p>¿No tienes cuenta?</p>
+
+<a href="registro.html">
+<button class="btn-success">Registrarse</button>
+</a>
+</div>
+
+</div>
+
+<!-- ========================= -->
+<!--  FIREBASE INIT -->
+<!-- ========================= -->
+<script>
+const firebaseConfig = {
+  apiKey: "AIzaSyB7ztWBZuK4vSAYdJ-2GGdt2hHdKioOy90",
+  authDomain: "prestamos-equipos-d9fe7.firebaseapp.com",
+  projectId: "prestamos-equipos-d9fe7",
+  storageBucket: "prestamos-equipos-d9fe7.appspot.com",
+  messagingSenderId: "236861761486",
+  appId: "1:236861761486:web:fcc30e67c8c1057dc96d9f"
+};
+
+if (!firebase.apps.length) {
+    firebase.initializeApp(firebaseConfig);
+}
+
+const db = firebase.firestore();
+</script>
+
+<!-- ========================= -->
+<!-- LOGIN SCRIPT -->
+<!-- ========================= -->
+<script>
+function login() {
+
+    let input = document.getElementById("loginUsuario").value.trim();
+    let pass = document.getElementById("loginClave").value;
+    let msg = document.getElementById("mensajeLogin");
+
+    if (!input || !pass) {
+        msg.innerText = "Completa usuario y contraseña";
+        return;
+    }
+
+    let formatoMatricula = /^\d{4}-\d{4}$/;
+
+    if (input.includes("-") || /^\d+$/.test(input)) {
+        if (!formatoMatricula.test(input)) {
+            msg.innerText = "La matrícula debe tener formato 0000-0000";
+            return;
+        }
+    }
+
+    db.collection("usuarios")
+    .where("contraseña", "==", pass)
+    .get()
+    .then(snapshot => {
+
+        let encontrado = null;
+
+        snapshot.forEach(doc => {
+
+            let u = doc.data();
+
+            if (
+                u.usuario === input ||
+                u.matricula === input ||
+                u.correo === input
+            ) {
+                encontrado = u;
+            }
+        });
+
+        if (encontrado) {
+
+            /* BLOQUEO AUTOMÁTICO */
+            if (encontrado.bloqueado) {
+                msg.innerText = "Usuario bloqueado por atraso";
+                return;
+            }
+
+            localStorage.setItem("usuario", JSON.stringify(encontrado));
+
+            msg.innerText = "Acceso correcto...";
+
+            setTimeout(() => {
+                window.location.href = "dashboard.html";
+            }, 800);
+
+        } else {
+            msg.innerText = "Usuario o contraseña incorrectos";
+        }
+    })
+    .catch(err => {
+        console.error(err);
+        msg.innerText = "Error de conexión con Firebase";
+    });
+}
+</script>
+
+</body>
+</html>

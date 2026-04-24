@@ -1,0 +1,265 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<title>Registro de Incidencias</title>
+
+<link rel="stylesheet" href="../src/css/estilos.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/flatpickr/dist/flatpickr.min.css">
+</head>
+
+<body class="page-gradient">
+
+<header class="navbar">
+
+<h2>Sistema de Préstamo de Equipos</h2>
+
+<nav>
+<a href="dashboard.html">Dashboard</a>
+<a href="prestamos.html">Préstamos</a>
+<a href="incidencias.html">Incidencias</a>
+<a href="index.html" class="logout">Cerrar sesión</a>
+</nav>
+
+</header>
+
+<main class="incidencias-container">
+
+<section class="form-section">
+
+<div class="form-card">
+
+<h1 class="titulo-pagina">Registro de Incidencias</h1>
+
+<form>
+
+<label>Equipo</label>
+<select id="equipoIncidencia"></select>
+
+<label>Estudiante</label>
+<input type="text" id="estudianteIncidencia" disabled>
+
+<label>Matrícula</label>
+<input type="text" id="matriculaIncidencia" disabled>
+
+<label>Correo</label>
+<input type="email" id="correoIncidencia" disabled>
+
+<label>Fecha de incidencia</label>
+<input type="text" id="fechaIncidencia" placeholder="Seleccione fecha">
+
+<label>Descripción del daño</label>
+<textarea id="descripcion" rows="4"></textarea>
+
+<label>Gravedad</label>
+<select id="gravedad">
+<option value="">Seleccione nivel</option>
+<option value="leve">🟢 Leve</option>
+<option value="media">🟡 Media</option>
+<option value="grave">🔴 Grave</option>
+</select>
+
+<button type="button" onclick="registrarIncidencia()" class="btn-danger">
+Registrar Incidencia
+</button>
+
+</form>
+
+<p id="mensajeIncidencia"></p>
+
+</div>
+
+</section>
+
+<section class="panel-section">
+
+<h2>📋 Historial de incidencias</h2>
+
+<div class="panel">
+<ul id="listaIncidencias"></ul>
+</div>
+
+</section>
+
+<section class="panel-section">
+
+<h2>🔧 Equipos en mantenimiento</h2>
+
+<div class="panel">
+<ul id="mantenimientoIncidencias"></ul>
+</div>
+
+</section>
+
+</main>
+
+<script src="https://cdn.jsdelivr.net/npm/flatpickr"></script>
+
+<!--  FIREBASE -->
+<script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-app.js"></script>
+<script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-firestore.js"></script>
+
+<script>
+
+// =========================
+// FIREBASE INIT
+// =========================
+const firebaseConfig = {
+  apiKey: "AIzaSyB7ztWBZuK4vSAYjD-2GGdt2hHdKioOy90",
+  authDomain: "prestamos-equipos-d9fe7.firebaseapp.com",
+  projectId: "prestamos-equipos-d9fe7",
+  storageBucket: "prestamos-equipos-d9fe7.appspot.com",
+  messagingSenderId: "236861761486",
+  appId: "1:236861761486:web:fcc30e67c8c1057dc96d9f"
+};
+
+firebase.initializeApp(firebaseConfig);
+const db = firebase.firestore();
+
+// =========================
+// USUARIO
+// =========================
+let usuario = JSON.parse(localStorage.getItem("usuario"));
+
+// =========================
+function cargarUsuario() {
+
+    if (!usuario) return;
+
+    document.getElementById("estudianteIncidencia").value = usuario.nombre;
+    document.getElementById("matriculaIncidencia").value = usuario.matricula;
+    document.getElementById("correoIncidencia").value = usuario.correo;
+}
+
+// =========================
+function activarCalendarioIncidencias() {
+    flatpickr("#fechaIncidencia", {
+        dateFormat: "Y-m-d",
+        minDate: "today"
+    });
+}
+
+// =========================
+function cargarEquipos() {
+
+    let select = document.getElementById("equipoIncidencia");
+
+    db.collection("prestamos").onSnapshot(snapshot => {
+
+        select.innerHTML = "";
+
+        snapshot.forEach(doc => {
+
+            let p = doc.data();
+
+            if (p.estado === "Activo" && p.matricula === usuario.matricula) {
+
+                let option = document.createElement("option");
+                option.value = p.equipo;
+                option.text = `${p.equipo} - ${p.estudiante}`;
+                select.appendChild(option);
+            }
+        });
+
+    });
+}
+
+// =========================
+function registrarIncidencia() {
+
+    let equipo = document.getElementById("equipoIncidencia").value;
+
+    let incidencia = {
+        equipo,
+        estudiante: usuario.nombre,
+        matricula: usuario.matricula,
+        correo: usuario.correo,
+        fecha: document.getElementById("fechaIncidencia").value,
+        descripcion: document.getElementById("descripcion").value,
+        gravedad: document.getElementById("gravedad").value,
+        estado: "Activa",
+        mantenimiento: true 
+    };
+
+    if (!equipo || !incidencia.fecha || !incidencia.descripcion || !incidencia.gravedad) {
+        alert("Completa todos los campos");
+        return;
+    }
+
+    db.collection("incidencias").add(incidencia)
+    .then(docRef => {
+        return db.collection("incidencias").doc(docRef.id).update({
+            id: docRef.id
+        });
+    })
+    .then(() => {
+        document.getElementById("mensajeIncidencia").innerText = "Incidencia registrada ✔";
+        limpiarForm();
+    })
+    .catch(err => console.error(err));
+}
+
+// =========================
+function limpiarForm() {
+    document.getElementById("fechaIncidencia").value = "";
+    document.getElementById("descripcion").value = "";
+    document.getElementById("gravedad").value = "";
+}
+
+// =========================
+function cargarIncidencias() {
+
+    db.collection("incidencias").onSnapshot(snapshot => {
+
+        let lista = document.getElementById("listaIncidencias");
+        let mant = document.getElementById("mantenimientoIncidencias");
+
+        lista.innerHTML = "";
+        mant.innerHTML = "";
+
+        snapshot.forEach(doc => {
+
+            let i = doc.data();
+
+            lista.innerHTML += `
+            <li>
+                <strong>${i.equipo}</strong><br>
+                👤 ${i.estudiante} (${i.matricula})<br>
+                📧 ${i.correo}<br>
+                📅 ${i.fecha}<br>
+                ⚠ ${i.gravedad}<br>
+                📝 ${i.descripcion}
+            </li>
+            <hr>
+            `;
+
+            //  AHORA SE AGREGA AUTOMÁTICAMENTE
+            if (i.mantenimiento) {
+                mant.innerHTML += `
+                <li>
+                    🔧 <strong>${i.equipo}</strong><br>
+                    👤 ${i.estudiante}<br>
+                    ⚠ ${i.descripcion}
+                </li>
+                <hr>
+                `;
+            }
+        });
+
+    });
+}
+
+// =========================
+document.addEventListener("DOMContentLoaded", () => {
+
+    cargarUsuario();
+    activarCalendarioIncidencias();
+    cargarEquipos();
+    cargarIncidencias();
+
+});
+
+</script>
+
+</body>
+</html>

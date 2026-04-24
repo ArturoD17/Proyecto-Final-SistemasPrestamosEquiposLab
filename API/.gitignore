@@ -1,0 +1,76 @@
+# =========================
+#  JAVA / MAVEN
+# =========================
+target/
+*.class
+*.log
+*.jar
+*.war
+*.ear
+
+# Maven wrapper logs
+.mvn/wrapper/maven-wrapper.jar
+
+# =========================
+#  IDEs
+# =========================
+.vs/
+.vscode/
+.idea/
+*.iml
+*.ipr
+*.iws
+*.user
+*.suo
+*.cache
+
+# =========================
+#  SISTEMA
+# =========================
+.DS_Store
+Thumbs.db
+
+# =========================
+#  FRONTEND / NODE
+# =========================
+node_modules/
+dist/
+build/
+
+# =========================
+#  CONFIGURACIÓN LOCAL
+# =========================
+.env
+.env.*
+*.env
+
+# Spring Boot configs locales
+application-local.properties
+application-dev.properties
+
+# =========================
+#  FIREBASE (MUY IMPORTANTE)
+# =========================
+API/firebase-key.json
+API/Firebase/*.json
+*/*firebase-adminsdk.json
+
+# =========================
+#  LOGS Y TEMP
+# =========================
+logs/
+*.tmp
+*.swp
+
+# =========================
+#  OTROS
+# =========================
+*.zip
+*.tar
+*.gz
+
+# =========================
+#  PERMITIR EJEMPLOS
+# =========================
+!firebase-key.example.json
+!*.example.json
